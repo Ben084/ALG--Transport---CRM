@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transport CRM - Revenue Operations Platform</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/recharts@2.5.0/dist/Recharts.js"></script>
+    <style>
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // Simple icon components
+        const Icon = ({ children, ...props }) => <svg {...props} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
+        const TrendingUp = (props) => <Icon viewBox="0 0 24 24" {...props}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></Icon>;
+        const Users = (props) => <Icon viewBox="0 0 24 24" {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></Icon>;
+        const DollarSign = (props) => <Icon viewBox="0 0 24 24" {...props}><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></Icon>;
+        const FileText = (props) => <Icon viewBox="0 0 24 24" {...props}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></Icon>;
+        const Plus = (props) => <Icon viewBox="0 0 24 24" {...props}><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></Icon>;
+        const X = (props) => <Icon viewBox="0 0 24 24" {...props}><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></Icon>;
+        const AlertCircle = (props) => <Icon viewBox="0 0 24 24" {...props}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></Icon>;
+
+        const TransportCRM = () => {
+          const [currentUser, setCurrentUser] = useState(null);
+          const [activeModule, setActiveModule] = useState('dashboard');
+          const [partnerships, setPartnerships] = useState([]);
+          const [customers, setCustomers] = useState([]);
+          const [invoices, setInvoices] = useState([]);
+          const [showAddModal, setShowAddModal] = useState(false);
+
+          useEffect(() => {
+            const saved = localStorage.getItem('crmData');
+            if (saved) {
+              const data = JSON.parse(saved);
+              setPartnerships(data.partnerships || []);
+              setCustomers(data.customers || []);
+              setInvoices(data.invoices || []);
+            } else {
+              initializeSampleData();
+            }
+          }, []);
+
+          const saveToStorage = (partners, custs, invs) => {
+            localStorage.setItem('crmData', JSON.stringify({
+              partnerships: partners,
+              customers: custs,
+              invoices: invs
+            }));
+          };
+
+          const initializeSampleData = () => {
+            const samplePartnerships = [
+              { id: 1, name: 'Kempinski Hotel', type: 'Hotel', status: 'Active', revenue: 12500, contact: 'Sarah Johnson', lastContact: '2025-03-15', nextAction: 'Quarterly Review' },
+              { id: 2, name: 'British Airways', type: 'Airline', status: 'Negotiation', revenue: 0, contact: 'James Wilson', lastContact: '2025-03-14', nextAction: 'Contract Finalization' },
+              { id: 3, name: 'US Embassy', type: 'Embassy', status: 'Active', revenue: 8500, contact: 'Michael Chen', lastContact: '2025-03-12', nextAction: 'Monthly Check-in' },
+            ];
+
+            const sampleCustomers = [
+              { id: 1, name: 'Ecobank Ghana', type: 'Corporate', stage: 'Closed Won', value: 5000, source: 'Partnership', assignedTo: 'John Mensah' },
+              { id: 2, name: 'Tullow Oil', type: 'Corporate', stage: 'Proposal', value: 8000, source: 'Direct', assignedTo: 'Ama Osei' },
+              { id: 3, name: 'Dr. Kwame', type: 'Individual', stage: 'Discovery', value: 500, source: 'Website', assignedTo: 'Kofi Asante' },
+            ];
+
+            const sampleInvoices = [
+              { id: 'INV-001', customer: 'Ecobank Ghana', amount: 2500, dueDate: '2025-03-20', status: 'Pending', daysOverdue: 0 },
+              { id: 'INV-002', customer: 'Kempinski Hotel', amount: 3500, dueDate: '2025-03-15', status: 'Overdue', daysOverdue: 2 },
+              { id: 'INV-003', customer: 'US Embassy', amount: 4200, dueDate: '2025-03-25', status: 'Pending', daysOverdue: 0 },
+            ];
+
+            setPartnerships(samplePartnerships);
+            setCustomers(sampleCustomers);
+            setInvoices(sampleInvoices);
+            saveToStorage(samplePartnerships, sampleCustomers, sampleInvoices);
+          };
+
+          const LoginScreen = () => (
+            <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+                <div className="text-center mb-8">
+                  <div className="bg-green-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <TrendingUp className="text-white w-8 h-8" />
+                  </div>
+                  <h1 className="text-3xl font-bold text-gray-800">Transport CRM</h1>
+                  <p className="text-gray-600 mt-2">Revenue Operations Platform</p>
+                </div>
+                
+                <div className="space-y-4">
+                  <button
+                    onClick={() => setCurrentUser({ name: 'Benedict Akyeampong', role: 'BD Manager', department: 'Business Development' })}
+                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Login as BD Manager
+                  </button>
+                  <button
+                    onClick={() => setCurrentUser({ name: 'Sales Manager', role: 'Sales Manager', department: 'Revenue Generation' })}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Login as Sales Manager
+                  </button>
+                  <button
+                    onClick={() => setCurrentUser({ name: 'Finance Manager', role: 'Finance Manager', department: 'Revenue Collection' })}
+                    className="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Login as Finance Manager
+                  </button>
+                  <button
+                    onClick={() => setCurrentUser({ name: 'Admin', role: 'CRO', department: 'Executive' })}
+                    className="w-full bg-gray-800 hover:bg-gray-900 text-white font-semibold py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Login as Chief Revenue Officer
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+
+          const Dashboard = () => {
+            const totalRevenue = partnerships.reduce((sum, p) => sum + p.revenue, 0) + 
+                                customers.filter(c => c.stage === 'Closed Won').reduce((sum, c) => sum + c.value, 0);
+            const activePartnerships = partnerships.filter(p => p.status === 'Active').length;
+            const overdueInvoices = invoices.filter(i => i.status === 'Overdue').length;
+            const pipelineValue = customers.filter(c => c.stage !== 'Closed Won').reduce((sum, c) => sum + c.value, 0);
+
+            return (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold text-gray-800">Revenue Operations Dashboard</h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white shadow-lg">
+                    <div className="flex items-center justify-between mb-4">
+                      <DollarSign className="w-8 h-8" />
+                      <span className="bg-green-700 px-3 py-1 rounded-full text-sm">+12%</span>
+                    </div>
+                    <h3 className="text-3xl font-bold">${totalRevenue.toLocaleString()}</h3>
+                    <p className="text-green-100 mt-1">Total Revenue (MTD)</p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+                    <div className="flex items-center justify-between mb-4">
+                      <Users className="w-8 h-8" />
+                      <span className="bg-blue-700 px-3 py-1 rounded-full text-sm">{activePartnerships}</span>
+                    </div>
+                    <h3 className="text-3xl font-bold">{customers.length}</h3>
+                    <p className="text-blue-100 mt-1">Active Customers</p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-lg">
+                    <div className="flex items-center justify-between mb-4">
+                      <TrendingUp className="w-8 h-8" />
+                      <span className="bg-purple-700 px-3 py-1 rounded-full text-sm">3x</span>
+                    </div>
+                    <h3 className="text-3xl font-bold">${pipelineValue.toLocaleString()}</h3>
+                    <p className="text-purple-100 mt-1">Pipeline Value</p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl p-6 text-white shadow-lg">
+                    <div className="flex items-center justify-between mb-4">
+                      <AlertCircle className="w-8 h-8" />
+                      <span className="bg-orange-700 px-3 py-1 rounded-full text-sm">{overdueInvoices}</span>
+                    </div>
+                    <h3 className="text-3xl font-bold">{invoices.length}</h3>
+                    <p className="text-orange-100 mt-1">Total Invoices</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Recent Partnerships</h3>
+                    <div className="space-y-3">
+                      {partnerships.slice(0, 3).map(p => (
+                        <div key={p.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                          <div>
+                            <p className="font-semibold text-gray-800">{p.name}</p>
+                            <p className="text-sm text-gray-600">{p.type} • {p.contact}</p>
+                          </div>
+                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                            p.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+                          }`}>
+                            {p.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-xl p-6 shadow-lg">
+                    <h3 className="text-lg font-semibold text-gray-800 mb-4">Overdue Invoices</h3>
+                    <div className="space-y-3">
+                      {invoices.filter(i => i.status === 'Overdue').map(inv => (
+                        <div key={inv.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                          <div>
+                            <p className="font-semibold text-gray-800">{inv.id}</p>
+                            <p className="text-sm text-gray-600">{inv.customer}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold text-red-600">${inv.amount.toLocaleString()}</p>
+                            <p className="text-xs text-red-500">{inv.daysOverdue} days overdue</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          };
+
+          const BusinessDevelopment = () => (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-gray-800">Partnership Pipeline</h2>
+                <button className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  Add Partnership
+                </button>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Partner</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Revenue</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Next Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {partnerships.map(partner => (
+                      <tr key={partner.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4">
+                          <div className="font-semibold text-gray-900">{partner.name}</div>
+                          <div className="text-sm text-gray-500">{partner.contact}</div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">
+                            {partner.type}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                            partner.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+                          }`}>
+                            {partner.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 font-semibold">${partner.revenue.toLocaleString()}</td>
+                        <td className="px-6 py-4 text-sm text-gray-700">{partner.nextAction}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+
+          const RevenueGeneration = () => (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-gray-800">Sales Pipeline</h2>
+                <button className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  Add Customer
+                </button>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stage</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Value</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Assigned To</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {customers.map(customer => (
+                      <tr key={customer.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 font-semibold text-gray-900">{customer.name}</td>
+                        <td className="px-6 py-4">
+                          <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-semibold">
+                            {customer.type}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                            customer.stage === 'Closed Won' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'
+                          }`}>
+                            {customer.stage}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 font-semibold">${customer.value.toLocaleString()}</td>
+                        <td className="px-6 py-4 text-sm text-gray-700">{customer.assignedTo}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+
+          const RevenueCollection = () => (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-gray-800">Accounts Receivable</h2>
+                <button className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  Create Invoice
+                </button>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Invoice ID</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Due Date</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {invoices.map(invoice => (
+                      <tr key={invoice.id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 font-semibold text-gray-900">{invoice.id}</td>
+                        <td className="px-6 py-4 text-gray-700">{invoice.customer}</td>
+                        <td className="px-6 py-4 font-semibold">${invoice.amount.toLocaleString()}</td>
+                        <td className="px-6 py-4 text-sm text-gray-700">{invoice.dueDate}</td>
+                        <td className="px-6 py-4">
+                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                            invoice.status === 'Overdue' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
+                          }`}>
+                            {invoice.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+
+          const Sidebar = () => {
+            const menuItems = [
+              { id: 'dashboard', label: 'Dashboard', icon: TrendingUp },
+              { id: 'bd', label: 'Business Development', icon: Users },
+              { id: 'sales', label: 'Revenue Generation', icon: DollarSign },
+              { id: 'finance', label: 'Revenue Collection', icon: FileText },
+            ];
+
+            return (
+              <div className="w-64 bg-white border-r border-gray-200 min-h-screen p-6">
+                <div className="mb-8">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-green-600 w-10 h-10 rounded-lg flex items-center justify-center">
+                      <TrendingUp className="text-white w-6 h-6" />
+                    </div>
+                    <div>
+                      <h1 className="text-xl font-bold text-gray-800">Transport CRM</h1>
+                      <p className="text-xs text-gray-500">Revenue Ops</p>
+                    </div>
+                  </div>
+                </div>
+
+                <nav className="space-y-2">
+                  {menuItems.map(item => {
+                    const IconComponent = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setActiveModule(item.id)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                          activeModule === item.id
+                            ? 'bg-gray-100 text-gray-900 font-semibold'
+                            : 'text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        <IconComponent className="w-5 h-5" />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+
+                <div className="mt-8 p-4 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                      <Users className="w-5 h-5 text-gray-600" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-800 text-sm">{currentUser.name}</p>
+                      <p className="text-xs text-gray-500">{currentUser.role}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setCurrentUser(null)}
+                    className="w-full text-sm text-gray-600 hover:text-gray-800 py-2"
+                  >
+                    Logout
+                  </button>
+                </div>
+              </div>
+            );
+          };
+
+          if (!currentUser) return <LoginScreen />;
+
+          return (
+            <div className="flex min-h-screen bg-gray-50">
+              <Sidebar />
+              <div className="flex-1 p-8">
+                {activeModule === 'dashboard' && <Dashboard />}
+                {activeModule === 'bd' && <BusinessDevelopment />}
+                {activeModule === 'sales' && <RevenueGeneration />}
+                {activeModule === 'finance' && <RevenueCollection />}
+              </div>
+            </div>
+          );
+        };
+
+        ReactDOM.render(<TransportCRM />, document.getElementById('root'));
+    </script>
+</body>
+</html>
